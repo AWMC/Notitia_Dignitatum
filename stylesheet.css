@@ -13,13 +13,19 @@ body {
 }
 
 .panel {
-  padding: 6px 8px;
+  padding: 0px 8px;
   font: 13px "Helvetica Neue", Arial, Helvetica, sans-serif;
   background: white;
   box-shadow: 0 0 15px rgba(0,0,0,0.2);
   border-radius: 12px;
-  width: 400px;
+  width: 20vw;
   height: 75vh;
+}
+
+.panel-body {
+  overflow-y: auto;
+  height: calc(100% - 24px);
+  margin: 24px 0px;
 }
 
 .panel-close-button {
@@ -31,7 +37,7 @@ body {
 	width: 24px;
 	height: 24px;
 	font: 16px/24px Tahoma, Verdana, sans-serif;
-	color: #757575;
+	color: black;
 	text-decoration: none;
 	background: transparent;
 }
@@ -41,7 +47,7 @@ body {
 }
 
 .panel-close-button:visited {
-  color: #757575;
+  color: black;
 }
 
 .entry-link:hover {
@@ -49,14 +55,9 @@ body {
   text-decoration: none;
 }
 
-.subord-link:hover {
-  color: purple;
-  text-decoration: none;
-}
-
 .info-back-button {
   position: absolute;
-  bottom: 0;
+  top: 3px;
   left: 6px;
   width: 24px;
   height: 24px;
@@ -67,7 +68,3 @@ body {
 .info-back-button:visited {
   color: black;
 }
-
-
-
-
