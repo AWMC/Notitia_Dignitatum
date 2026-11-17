@@ -13,19 +13,20 @@ body {
 }
 
 .panel {
-  padding: 0px 8px;
+  padding: 0px 0px;
   font: 13px "Helvetica Neue", Arial, Helvetica, sans-serif;
   background: white;
-  box-shadow: 0 0 15px rgba(0,0,0,0.2);
   border-radius: 12px;
   width: 20vw;
-  height: 75vh;
+  height: 50vh;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.4);
 }
 
 .panel-body {
   overflow-y: auto;
   height: calc(100% - 24px);
-  margin: 24px 0px;
+  margin: 24px 0px 8px 8px;
+  scrollbar-width: none;
 }
 
 .panel-close-button {
@@ -67,4 +68,60 @@ body {
 
 .info-back-button:visited {
   color: black;
+}
+
+.subordinate-tooltip {
+  border-radius: 12px;
+}
+
+.leaflet-container .leaflet-control-search {
+  -moz-border-radius: 12px;
+	-webkit-border-radius: 12px;
+	border-radius: 12px;
+  border: none;
+  width: 20vw;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+}
+
+.leaflet-control-search .search-input {
+  border: none;
+  border-radius: 8px;
+  margin: 4px;
+  font: "Helvetica Neue", Arial, Helvetica, sans-serif;
+}
+
+.leaflet-control-search .search-cancel {
+  right: 32px;
+  margin: 5px 0px;
+}
+
+.leaflet-control-search .search-button {
+  float: right;
+  border-radius: 50%;
+}
+
+.leaflet-control-search .search-tooltip {
+  top: 70%;
+  width: 20vw;
+  background-color: rgba(0, 0, 0, 0);
+  box-shadow: none;
+  scrollbar-width: none;
+  font: "Helvetica Neue", Arial, Helvetica, sans-serif;
+}
+
+.leaflet-control-search .search-tip {
+  border-radius: 12px;
+  background: #fff;
+  
+}
+
+.leaflet-control-search .search-tip-select,
+.leaflet-control-search .search-tip:hover {
+	background-color: #f4f4f4;
+}
+
+.view-control {
+  border-radius: 12px;
+  box-shadow: 0 7px 5px rgba(0,0,0,0.4);
+  font: "Helvetica Neue", Arial, Helvetica, sans-serif;
 }

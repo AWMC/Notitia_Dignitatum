@@ -41,6 +41,7 @@ const dioceses = L.geoJSON(diocesesGeoJSON, {
   },
   // set chosen false and geoType to diocese. used with choose functions
   chosen: false,
+  highlighted: false,
   geoType: 'diocese'
 // add dioceses layer to the map
 })
@@ -69,6 +70,7 @@ const provinces = L.geoJSON(provincesGeoJSON, {
   },
   // set chosen false and geoType to province. used with choose functions
   chosen: false,
+  highlighted: false,
   geoType: 'province'
 // add provinces layer to the map
 })
@@ -88,6 +90,7 @@ const areas = L.geoJSON(areasGeoJSON, {
   },
   // set chosen false and geoType to area. used with choose functions
   chosen: false,
+  highlighted: false,
   geoType: 'area'
 })
 
@@ -106,6 +109,7 @@ const places = L.geoJSON(pointsGeoJSON, {
   },
   // set chosen false and geoType to place. used with choose functions
   chosen: false,
+  highlighted: false,
   geoType: 'place'
 });
 
@@ -187,7 +191,7 @@ function MouseOverLayer(e) {
   const layer = e.target;
 
   // if the layer is not currently chosen
-  if (!layer.options.chosen) {
+  if (!layer.options.chosen && !layer.options.highlighted) {
     // set its fill opacity to 0.5 to indicate that it is being hovered over
     layer.setStyle({
       fillOpacity: 0.5
@@ -201,7 +205,7 @@ function MouseOutLayer(e) {
   const layer = e.target;
 
   // if the layer is not currently chosen
-  if (!layer.options.chosen) {
+  if (!layer.options.chosen && !layer.options.highlighted) {
     // set its fill opacity back to 0 to indicate that it is no longer being hovered over
     layer.setStyle({
       fillOpacity: 0
@@ -221,6 +225,7 @@ function ClickLayer(e) {
 
 function ChooseLayer(layer, territory=false, goingBack=false) {
   ClearChosenLayers();
+  commandToggled = false;
 
   layer.options.chosen = true;
   
@@ -263,34 +268,69 @@ function ChooseEntry(entry, goingBack=false) {
     ChooseLayer(entry.territory, territory=true);
   } else {
     ClearChosenLayers();
+    commandToggled = false;
   }
   
   updateInfoPanel({entry: entry}, back=goingBack);
   infoPanel.addTo(map);
 };
 
-function ClearChosenLayers() {
+function HighlightLayer(layer) {
+  layer.options.highlighted = true;
+
+  if (layer.options.geoType === 'diocese' || layer.options.geoType === 'province') {
+    layer.setStyle({
+      fillOpacity: 0.5
+    });
+  } 
+  
+  else if (layer.options.geoType === 'area'){
+    map.addLayer(layer);
+  } 
+  
+  else if (layer.options.geoType === 'place') {
+    map.addLayer(layer);
+  }
+};
+
+function ClearChosenLayers(exception=false) {
   dioceses.eachLayer((l) => {
+    if (l === exception) return;
+    l.closeTooltip();
+    l.unbindTooltip();
     l.options.chosen = false;
+    l.options.highlighted = false;
     l.setStyle({
       fillOpacity: 0
     });
   });
 
   provinces.eachLayer((l) => {
+    if (l === exception) return;
+    l.closeTooltip();
+    l.unbindTooltip();
     l.options.chosen = false;
+    l.options.highlighted = false;
     l.setStyle({
       fillOpacity: 0
     });
   });
 
   areas.eachLayer((l) => {
+    if (l === exception) return;
+    l.closeTooltip();
+    l.unbindTooltip();
     l.options.chosen = false;
+    l.options.highlighted = false;
     map.removeLayer(l);
   });
 
   places.eachLayer((l) => {
+    if (l === exception) return;
+    l.closeTooltip();
+    l.unbindTooltip();
     l.options.chosen = false;
+    l.options.highlighted = false;
     map.removeLayer(l);
   })
 };
@@ -314,6 +354,8 @@ let infoPanelFocus = {};
 let focusHistory = [];
 // create a variable to hold the body of the info panel so that it can be updated when the focus changes
 let infoBody = null;
+
+let commandToggled = false;
 
 // info panel initialization function
 infoPanel.onAdd = (map) => {
@@ -391,7 +433,11 @@ function refreshDOM() {
       
       const showCommandToggle = L.DomUtil.create('input', 'show-command-toggle', infoBody);
       showCommandToggle.type = 'checkbox';
+      showCommandToggle.id = 'show-command-toggle';
 
+      L.DomEvent.on(showCommandToggle, 'change', (e) => {
+        ToggleSubordinates(entry);
+      });
 
       // create a title for the subordinates and add it to the info panel
       const commandTitle = L.DomUtil.create('h3', 'command-title', infoBody);
@@ -496,31 +542,80 @@ function infoLink(entry) {
 
   L.DomEvent.on(entryLink, 'mouseover', e => {
     L.DomEvent.stop(e);
-    if (entry.territory && !entry.territory.options.chosen) {
-      if (entry.territory.options.geoType === 'diocese' || entry.territory.options.geoType === 'province') {
-        entry.territory.setStyle({
+    const t = entry.territory;
+    if (t && !t.options.chosen && !t.options.highlighted) {
+      if (t.options.geoType === 'diocese' || t.options.geoType === 'province') {
+        t.setStyle({
           fillOpacity: 0.5
         });
       } 
-      else if (entry.territory.options.geoType === 'area' || entry.territory.options.geoType === 'place') {
-        map.addLayer(entry.territory);
+      else if (t.options.geoType === 'area' || t.options.geoType === 'place') {
+        map.addLayer(t);
       }
     }
   });
 
   L.DomEvent.on(entryLink, 'mouseout', e => {
     L.DomEvent.stop(e);
-    if (entry.territory && !entry.territory.options.chosen) {
-      if (entry.territory.options.geoType === 'diocese' || entry.territory.options.geoType === 'province') {
-        entry.territory.setStyle({
+    const t = entry.territory;
+    if (t && !t.options.chosen && !t.options.highlighted) {
+      if (t.options.geoType === 'diocese' || t.options.geoType === 'province') {
+        t.setStyle({
           fillOpacity: 0
         });
-      } else if (entry.territory.options.geoType === 'area' || entry.territory.options.geoType === 'place') {
-        map.removeLayer(entry.territory);
+      } else if (t.options.geoType === 'area' || t.options.geoType === 'place') {
+        map.removeLayer(t);
       }
     }
   });
 };
+
+function ToggleSubordinates(entry) {
+  commandToggled = !commandToggled;
+
+  if (!commandToggled) {
+    ClearChosenLayers(entry.territory);
+    return;
+  }
+
+  const geometryShown = [];
+  
+  entry.command.forEach((subordinate) => {
+    if (subordinate.territory && !subordinate.territory.options.chosen) {
+      HighlightLayer(subordinate.territory);
+      geometryShown.push(subordinate.territory);
+    }
+  })
+
+  geometryShown.forEach((l) => {
+    const tooltipContainer = L.DomUtil.create('div', 'subordinate-tooltip-container');
+
+    L.DomEvent.disableClickPropagation(tooltipContainer);
+
+    l.feature.properties.entries.forEach((y) => {
+      if (entry.command.includes(y)) {
+        const tooltipLink = L.DomUtil.create('a', 'subordinate-tooltip-link', tooltipContainer);
+        tooltipLink.innerHTML = y.name + '<br>';
+        tooltipLink.href = '#';
+
+        L.DomEvent.on(tooltipLink, 'click', e => {
+          L.DomEvent.stop(e);
+          ChooseEntry(y);
+        });
+      }
+    })
+    l.bindTooltip(tooltipContainer, {
+      interactive: true,
+      permanent: true,
+      className: "subordinate-tooltip"
+    });
+  })
+};
+
+// --------------------------------
+// -----ZOOM CONTROL---------------
+// --------------------------------
+const zoom = L.control.zoom({position: 'bottomright'}).addTo(map);
 
 // --------------------------------
 // -----VIEW MODE CONTROL----------
@@ -534,6 +629,9 @@ const baseModes = {
 const defineViewControl = L.control.layers(baseModes, null, {position: 'topright', collapsed: false});
 
 defineViewControl.addTo(map);
+
+L.DomUtil.addClass(defineViewControl.getContainer(),"view-control")
+
 
 // --------------------------------
 // -----SEARCH BAR CONTROL---------
