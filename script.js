@@ -20,6 +20,18 @@ const overlay = L.tileLayer('https://cawm.lib.uiowa.edu/tiles/{z}/{x}/{y}.png', 
 // add CAWM layer to the map layer
 }).addTo(map);
 
+const pointIconSmall = L.icon({
+  iconUrl: './images/point-icon.png',
+  iconSize: [18, 18],
+  iconAnchor: [9, 9]
+});
+
+const pointIconLarge = L.icon({
+  iconUrl: './images/point-icon.png',
+  iconSize: [36, 36],
+  iconAnchor: [18, 18]
+});
+
 // --------------------------------
 // -----GEOJSON LAYERS-------------
 // --------------------------------
@@ -34,16 +46,21 @@ const dioceses = L.geoJSON(diocesesGeoJSON, {
   },
   // for each feature in the geoJSON
   onEachFeature: (feature, layer) => {
+    // event listeners for hovering and clicking on the layer
+    layer.on({
+      mouseover: MouseOverLayer,
+      mouseout: MouseOutLayer,
+      click: ClickLayer
+    });
     // create an empty array to store entries whose territory is this diocese
     feature.properties.entries = [];
     // create a string to be used in the search bar
-    feature.properties.searchName = "Diocese of "+feature.properties.name;
+    feature.properties.searchName = "Diocese of " + feature.properties.name;
   },
-  // set chosen false and geoType to diocese. used with choose functions
+  // set chosen, highlighted false and geoType to diocese. used with choose functions
   chosen: false,
   highlighted: false,
   geoType: 'diocese'
-// add dioceses layer to the map
 })
 
 // create provinces layer group
@@ -66,29 +83,35 @@ const provinces = L.geoJSON(provincesGeoJSON, {
     // create an empty array to store entries whose territory is this province
     feature.properties.entries = [];
     // create a string to be used in the search bar
-    feature.properties.searchName = "Province of "+feature.properties.name;
+    feature.properties.searchName = "Province of " + feature.properties.name;
   },
-  // set chosen false and geoType to province. used with choose functions
+  // set chosen, highlighted false and geoType to province. used with choose functions
   chosen: false,
   highlighted: false,
   geoType: 'province'
-// add provinces layer to the map
 })
 
 // create areas layer group for linefeatures
 const areas = L.geoJSON(areasGeoJSON, {
   // set style
   style: {
+    color: "red",
     zIndex: 4
   },
   // for each feature in the geoJSON
   onEachFeature: (feature, layer) => {
+    // event listeners for hovering and clicking on the layer
+    layer.on({
+      mouseover: MouseOverLayer,
+      mouseout: MouseOutLayer,
+      click: ClickLayer
+    });
     // create an empty array to store entries whose territory is this area
     feature.properties.entries = [];
     // create a string to be used in the search bar
     feature.properties.searchName = feature.properties.name;
   },
-  // set chosen false and geoType to area. used with choose functions
+  // set chosen, highlighted false and geoType to area. used with choose functions
   chosen: false,
   highlighted: false,
   geoType: 'area'
@@ -96,26 +119,36 @@ const areas = L.geoJSON(areasGeoJSON, {
 
 // create places layer group for pointfeatures
 const places = L.geoJSON(pointsGeoJSON, {
-  markersInheritOptions: true,
-  style: {
-    zIndex: 1000,
+  pointToLayer: (feature, latlng) => {
+    return L.marker(latlng, {
+      icon: pointIconSmall,
+      style: {
+        zIndex: 1000
+      },
+      chosen: false,
+      highlighted: false,
+      geoType: 'place'
+    });
   },
   // for each feature in the geoJSON
   onEachFeature: (feature, layer) => {
+    // event listeners for hovering and clicking on the layer
+    layer.on({
+      mouseover: MouseOverLayer,
+      mouseout: MouseOutLayer,
+      click: ClickLayer
+    });
     // create an empty array to store entries whose territory is this place
     feature.properties.entries = [];
     // create a string to be used in the search bar
     feature.properties.searchName = feature.properties.name;
   },
-  // set chosen false and geoType to place. used with choose functions
-  chosen: false,
-  highlighted: false,
-  geoType: 'place'
 });
 
 // create a layer group that contains both dioceses and provinces for the search bar
 const allLayers = L.layerGroup([provinces, dioceses, areas, places]);
 
+// function for removing everything from the map
 function ClearAllLayers() {
   map.removeLayer(areas);
   map.removeLayer(places);
@@ -177,6 +210,8 @@ demoJSON.forEach((entry) => {
     proxyEntry: entry
   })
 
+  entry.proxy = proxy;
+
   allLayers.addLayer(proxy);
 
 });
@@ -190,12 +225,33 @@ function MouseOverLayer(e) {
   // get the layer that was hovered over
   const layer = e.target;
 
-  // if the layer is not currently chosen
-  if (!layer.options.chosen && !layer.options.highlighted) {
-    // set its fill opacity to 0.5 to indicate that it is being hovered over
+  if (layer.options.geoType === 'province') {
+    // if the layer is not currently chosen
+    if (!layer.options.chosen && !layer.options.highlighted) {    
+      // set its fill opacity to 0.5 to indicate that it is being hovered over
+      layer.setStyle({
+        fillOpacity: 0.5,
+        weight: 3
+      });
+    }
+  }
+
+  if (layer.options.geoType === 'diocese') {
+    if (selectedMode === dioceseSelectionMode && !layer.options.chosen && !layer.options.highlighted) {
+      layer.setStyle({
+        fillOpacity: 0.5
+      });
+    }
+  }
+
+  if (layer.options.geoType === 'area' && !layer.options.chosen) {
     layer.setStyle({
-      fillOpacity: 0.5
+      weight: 9
     });
+  }
+
+  if (layer.options.geoType === 'place' && !layer.options.chosen) {
+    layer.setIcon(pointIconLarge);
   }
 };
 
@@ -204,12 +260,33 @@ function MouseOutLayer(e) {
   // get the layer that was hovered over
   const layer = e.target;
 
-  // if the layer is not currently chosen
-  if (!layer.options.chosen && !layer.options.highlighted) {
-    // set its fill opacity back to 0 to indicate that it is no longer being hovered over
+  if (layer.options.geoType === 'province') {
+    // if the layer is not currently chosen
+    if (!layer.options.chosen && !layer.options.highlighted) {
+      // set its fill opacity back to 0 to indicate that it is no longer being hovered over
+      layer.setStyle({
+        fillOpacity: 0,
+        weight: 1
+      });
+    }
+  }
+
+  if (layer.options.geoType === 'diocese') {
+    if (selectedMode === dioceseSelectionMode && !layer.options.chosen && !layer.options.highlighted) {
+      layer.setStyle({
+        fillOpacity: 0
+      });
+    }
+  }
+
+  if (layer.options.geoType === 'area' && !layer.options.chosen) {
     layer.setStyle({
-      fillOpacity: 0
+      weight: 3
     });
+  }
+
+  if (layer.options.geoType === 'place' && !layer.options.chosen) {
+    layer.setIcon(pointIconSmall);
   }
 };
 
@@ -223,13 +300,24 @@ function ClickLayer(e) {
 // -----SELECTION FUNCTIONS--------
 // --------------------------------
 
-function ChooseLayer(layer, territory=false, goingBack=false) {
+function ChooseLayer(layer, territoryOwner=false, goingBack=false) {
   ClearChosenLayers();
   commandToggled = false;
 
   layer.options.chosen = true;
   
-  if (layer.options.geoType === 'diocese' || layer.options.geoType === 'province') {
+  if (layer.options.geoType === 'province') {
+    layer.setStyle({
+      fillOpacity: 1,
+      weight: 3
+    });
+    map.fitBounds(layer.getBounds(), {
+      paddingTopLeft: [500, 100],
+      paddingBottomRight: [0, 0]
+    });
+  } 
+
+  if (layer.options.geoType === 'diocese') {
     layer.setStyle({
       fillOpacity: 1
     });
@@ -237,23 +325,45 @@ function ChooseLayer(layer, territory=false, goingBack=false) {
       paddingTopLeft: [500, 100],
       paddingBottomRight: [0, 0]
     });
-  } 
+  }
   
-  else if (layer.options.geoType === 'area'){
+  if (layer.options.geoType === 'area'){
     map.addLayer(layer);
     map.fitBounds(layer.getBounds(), {
-      maxZoom: 8,
+      maxZoom: 9,
       paddingTopLeft: [500, 100],
       paddingBottomRight: [0, 0]
     });
+    layer.setStyle({
+      weight: 9
+    });
+    if (territoryOwner) {
+      layer.bindPopup(territoryOwner.name, {
+        autoPan: false
+      }).openPopup();
+    } else {
+      layer.bindPopup(layer.feature.properties.name, {
+        autoPan: false
+      }).openPopup();
+    }
   } 
   
-  else if (layer.options.geoType === 'place') {
+  if (layer.options.geoType === 'place') {
     map.addLayer(layer);
-    map.setView(layer.getLatLng(), 8);
+    map.setView(layer.getLatLng(), 9);
+    layer.setIcon(pointIconLarge);
+    if (territoryOwner) {
+      layer.bindPopup(territoryOwner.name, {
+        autoPan: false
+      }).openPopup();
+    } else {
+      layer.bindPopup(layer.feature.properties.name, {
+        autoPan: false
+      }).openPopup();
+    }
   }
   
-  if (!territory) {
+  if (!territoryOwner) {
     updateInfoPanel({layer: layer}, back=goingBack);
     infoPanel.addTo(map);
   };
@@ -265,7 +375,7 @@ function ChooseEntry(entry, goingBack=false) {
   entry.chosen = true;
 
   if (entry.territory) {
-    ChooseLayer(entry.territory, territory=true);
+    ChooseLayer(entry.territory, territoryOwner=entry);
   } else {
     ClearChosenLayers();
     commandToggled = false;
@@ -298,6 +408,7 @@ function ClearChosenLayers(exception=false) {
     if (l === exception) return;
     l.closeTooltip();
     l.unbindTooltip();
+    l.unbindPopup();
     l.options.chosen = false;
     l.options.highlighted = false;
     l.setStyle({
@@ -309,10 +420,12 @@ function ClearChosenLayers(exception=false) {
     if (l === exception) return;
     l.closeTooltip();
     l.unbindTooltip();
+    l.unbindPopup();
     l.options.chosen = false;
     l.options.highlighted = false;
     l.setStyle({
-      fillOpacity: 0
+      fillOpacity: 0,
+      weight: 1
     });
   });
 
@@ -320,18 +433,24 @@ function ClearChosenLayers(exception=false) {
     if (l === exception) return;
     l.closeTooltip();
     l.unbindTooltip();
+    l.unbindPopup();
     l.options.chosen = false;
     l.options.highlighted = false;
-    map.removeLayer(l);
+    l.setStyle({
+      weight: 3
+    });
+    if (selectedMode != featureSelectionMode) {map.removeLayer(l)};
   });
 
   places.eachLayer((l) => {
     if (l === exception) return;
     l.closeTooltip();
     l.unbindTooltip();
+    l.unbindPopup();
     l.options.chosen = false;
     l.options.highlighted = false;
-    map.removeLayer(l);
+    l.setIcon(pointIconSmall);
+    if (selectedMode != featureSelectionMode) {map.removeLayer(l)};
   })
 };
 
@@ -517,7 +636,7 @@ function refreshDOM() {
         ChooseEntry(previousFocus.entry, goingBack=true);
         // if the previous focus was a layer, choose that layer
       } else if (previousFocus.layer) {
-        ChooseLayer(previousFocus.layer, territory=false, goingBack=true);
+        ChooseLayer(previousFocus.layer, territoryOwner=false, goingBack=true);
       }
     })
   }
@@ -620,18 +739,27 @@ const zoom = L.control.zoom({position: 'bottomright'}).addTo(map);
 // --------------------------------
 // -----VIEW MODE CONTROL----------
 // --------------------------------
+
+const provinceSelectionMode = L.layerGroup([dioceses, provinces]);
+const dioceseSelectionMode = L.layerGroup([dioceses]);
+const featureSelectionMode = L.layerGroup([dioceses, provinces, areas, places]);
+let selectedMode = null;
+
 const baseModes = {
-  "Province selection mode": L.layerGroup([dioceses, provinces]),
-  "Diocese selection mode": L.layerGroup([dioceses]),
-  "All points and areas selection mode": L.layerGroup([dioceses, provinces,areas, places])
+  "Province selection mode": provinceSelectionMode,
+  "Diocese selection mode": dioceseSelectionMode,
+  "All points and areas selection mode": featureSelectionMode
 };
 
 const defineViewControl = L.control.layers(baseModes, null, {position: 'topright', collapsed: false});
 
+map.on("baselayerchange", e => {
+  selectedMode = e.layer
+});
+
 defineViewControl.addTo(map);
 
 L.DomUtil.addClass(defineViewControl.getContainer(),"view-control")
-
 
 // --------------------------------
 // -----SEARCH BAR CONTROL---------
@@ -659,7 +787,9 @@ searchBar.on('search:locationfound', (e) => {
 map.addControl(searchBar);
 
 ClearAllLayers();
-baseModes["Province selection mode"].addTo(map);
+provinceSelectionMode.addTo(map);
+selectedMode = provinceSelectionMode
+
 /*
 // --------------------------------
 // -----TESTING--------------------
